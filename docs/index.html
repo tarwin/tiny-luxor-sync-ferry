@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferry: notes and images that sync between your desktops</title>
+<meta name="description" content="Ferry is a small desktop app for notes and images. It keeps everything on your machine and syncs your desktops through a short-lived, encrypted Luxor Sandbox. No server to run.">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --bg: #f4f1ea; --paper: #fffdf8; --ink: #1f2a30; --muted: #6b7479; --line: #e2ddd1;
+    --sea: #1d5c6b; --sea-soft: #d8e9ec; --on-sea: #fffdf8;
+    --shadow: 0 1px 2px rgba(31,42,48,.06), 0 6px 20px rgba(31,42,48,.07);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14191c; --paper: #1d2428; --ink: #e7ecee; --muted: #93a0a6; --line: #2c363b;
+      --sea: #6cb7c7; --sea-soft: #1f3a41; --on-sea: #10272d; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 880px; margin: 0 auto; padding: 0 24px 64px; }
+  a { color: var(--sea); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; text-decoration: none; color: var(--ink); }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 20px; font-size: 15px; }
+  nav a:hover { color: var(--ink); }
+
+  .hero { padding: 56px 0 40px; display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center; }
+  .hero h1 { font-size: clamp(34px, 5vw, 50px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 18px; text-wrap: balance; }
+  .hero p { color: var(--muted); font-size: 19px; margin: 0 0 28px; max-width: 34em; }
+  .hero > img { width: 168px; height: 168px; border-radius: 36px; box-shadow: var(--shadow); }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px;
+    background: var(--sea); color: var(--on-sea); font-weight: 600; text-decoration: none; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--sea); box-shadow: inset 0 0 0 1.5px var(--sea); }
+  .small { font-size: 14px; color: var(--muted); }
+
+  section { padding: 40px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 26px; letter-spacing: -.01em; margin: 0 0 20px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .card .os { display: flex; justify-content: space-between; align-items: baseline; }
+  .card .dl { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .card .dl a { font-weight: 600; text-decoration: none; }
+  .card .dl a:hover { text-decoration: underline; }
+
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ol.steps li { counter-increment: s; position: relative; padding-left: 44px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--sea-soft); color: var(--sea); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--sea-soft); padding: 1px 6px; border-radius: 5px; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 0; color: var(--muted); font-size: 14px; }
+
+  @media (max-width: 640px) {
+    .hero { grid-template-columns: 1fr; padding-top: 24px; }
+    .hero > img { width: 96px; height: 96px; border-radius: 22px; grid-row: 1; }
+    nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="brand" href="./"><img src="icon.png" alt="">Ferry</a>
+    <nav><a href="#download">Download</a><a href="#how">How it works</a><a href="https://github.com/tarwin/tiny-luxor-sync-ferry">Source</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Your notes and images, on every desktop you use.</h1>
+      <p>Ferry is a small desktop app for notes and images. Everything lives on your own machine. When you change something,
+        a short-lived cloud sandbox carries the changes to your other desktops, encrypted, then shuts down. There's no server to run and no account to make.</p>
+      <div class="cta">
+        <a class="btn" id="primary" href="#download">Download Ferry</a>
+        <a class="btn ghost" href="https://github.com/tarwin/tiny-luxor-sync-ferry">View the source</a>
+      </div>
+    </div>
+    <img src="icon.png" alt="Ferry app icon">
+  </div>
+
+  <section id="download">
+    <h2>Download</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="os"><h3>macOS</h3><span class="small">15 or later</span></div>
+        <p>One app for Apple Silicon and Intel. Signed and notarized.</p>
+        <div class="dl"><a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-macos.dmg">Ferry-macos.dmg</a></div>
+      </div>
+      <div class="card">
+        <div class="os"><h3>Windows</h3><span class="small">10 or 11, x64</span></div>
+        <p>Unzip and run <code>ferry.exe</code>. Windows may warn you the first time, because the app isn't code-signed yet: choose More info, then Run anyway.</p>
+        <div class="dl"><a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-windows-x64.zip">Ferry-windows-x64.zip</a></div>
+      </div>
+      <div class="card">
+        <div class="os"><h3>Linux</h3><span class="small">Ubuntu 22.04+</span></div>
+        <p>Needs WebKitGTK: <code>sudo apt install libwebkit2gtk-4.1-0</code>. Extract, then run <code>./launcher</code>.</p>
+        <div class="dl">
+          <a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-linux-x86_64.tar.gz">Ferry-linux-x86_64.tar.gz</a>
+          <a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-linux-arm64.tar.gz">Ferry-linux-arm64.tar.gz</a>
+        </div>
+      </div>
+    </div>
+    <p class="small">All versions are on the <a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases">releases page</a>.</p>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <div class="cards">
+      <div class="card"><h3>Local first</h3><p>Each desktop keeps its notes in its own SQLite file. Images are stored as files. Ferry works offline and syncs when it can.</p></div>
+      <div class="card"><h3>A sandbox per sync</h3><p>A sync starts a small Luxor Sandbox with your space's storage attached. It merges everyone's changes, swaps missing images, and shuts down a few seconds later.</p></div>
+      <div class="card"><h3>Encrypted with your phrase</h3><p>Notes and images are encrypted on your desktop with a 12-word phrase before they leave. The cloud copy can't be read without it.</p></div>
+      <div class="card"><h3>Later edit wins</h3><p>If two desktops change the same note, the most recent edit ends up on every copy. Deletes travel too.</p></div>
+    </div>
+  </section>
+
+  <section id="start">
+    <h2>Getting started</h2>
+    <ol class="steps">
+      <li>Get a Luxor API key at <a href="https://luxor.ai">luxor.ai</a>. Ferry runs its syncs in your own Luxor account.</li>
+      <li>Open Ferry, go to Settings, and paste the key. Pick a space name.</li>
+      <li>Ferry gives you a 12-word phrase. Write it down.</li>
+      <li>On your other desktops, use the same key, the same space name and the same phrase.</li>
+      <li>Ferry syncs when you make a change, when its window gains focus, and every two minutes while it's in front. You can also click the sync status to sync right away.</li>
+    </ol>
+  </section>
+
+  <footer>
+    Ferry is open source. Built with <a href="https://tinyjs.app">TinyJS</a> and <a href="https://luxor.ai">Luxor</a>.
+    · <a href="https://github.com/tarwin/tiny-luxor-sync-ferry">GitHub</a>
+  </footer>
+</main>
+<script>
+  // Point the main button at the right download for this visitor.
+  const ua = navigator.userAgent, base = 'https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/';
+  const pick = /Mac/.test(ua) ? ['Ferry-macos.dmg', 'macOS'] : /Windows/.test(ua) ? ['Ferry-windows-x64.zip', 'Windows']
+    : /Linux/.test(ua) && !/Android/.test(ua) ? [/aarch64|arm64/.test(ua) ? 'Ferry-linux-arm64.tar.gz' : 'Ferry-linux-x86_64.tar.gz', 'Linux'] : null;
+  if (pick) { const b = document.getElementById('primary'); b.href = base + pick[0]; b.textContent = `Download for ${pick[1]}`; }
+</script>
+</body>
+</html>

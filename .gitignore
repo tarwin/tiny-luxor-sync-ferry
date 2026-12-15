@@ -7,3 +7,5 @@ node_modules/
 .ferry-b/
 ferry/.build/
 .claude/settings.local.json
+ferry/dist/
+dist/

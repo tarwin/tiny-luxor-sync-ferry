@@ -1,0 +1,91 @@
+# Builds Ferry for Windows and Linux and attaches the archives to the GitHub release for the tag.
+# The macOS build is made locally (Developer ID signing + notarization) and uploaded to the same release.
+# Asset names carry no version so the site can link to releases/latest/download/<name>.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and attach to (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TINYJS_VERSION: v0.29.0
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the release if it does not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Ferry $TAG" --notes "Ferry $TAG"
+
+  linux:
+    needs: release
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04   # glibc floor: build on the oldest supported distro
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Install tinyjs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0
+          curl -fsSL https://tinyjs.app/install | sh
+          echo "$HOME/.tinyjs" >> "$GITHUB_PATH"
+      - name: Build
+        working-directory: ferry
+        run: tinyjs build
+      - name: Check glibc floor
+        working-directory: ferry/dist
+        run: |
+          for f in $(find . -type f -perm -u+x); do
+            objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9.]*' || true
+          done | sort -uV | tail -1
+      - name: Package and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv ferry/dist Ferry
+          tar -czf Ferry-linux-${{ matrix.arch }}.tar.gz Ferry
+          gh release upload "$TAG" Ferry-linux-${{ matrix.arch }}.tar.gz --clobber -R "$GITHUB_REPOSITORY"
+
+  windows:
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Install tinyjs
+        shell: pwsh
+        run: |
+          irm https://tinyjs.app/install.ps1 | iex
+          "$env:LOCALAPPDATA\tinyjs" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Build
+        working-directory: ferry
+        shell: pwsh
+        run: tinyjs build
+      - name: Package and upload
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Rename-Item ferry/dist Ferry
+          Compress-Archive -Path Ferry -DestinationPath Ferry-windows-x64.zip
+          gh release upload "$env:TAG" Ferry-windows-x64.zip --clobber -R "$env:GITHUB_REPOSITORY"
