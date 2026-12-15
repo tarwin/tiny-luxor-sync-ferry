@@ -89,6 +89,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Rename-Item ferry/dist Ferry
-          Compress-Archive -Path Ferry -DestinationPath Ferry-windows-x64.zip
-          gh release upload "$env:TAG" Ferry-windows-x64.zip --clobber -R "$env:GITHUB_REPOSITORY"
+          # Stage outside the checkout: Windows paths are case-insensitive, so "Ferry" would match the ferry/ source folder.
+          $stage = Join-Path $env:RUNNER_TEMP 'Ferry'
+          Move-Item ferry/dist $stage
+          $zip = Join-Path $env:RUNNER_TEMP 'Ferry-windows-x64.zip'
+          Compress-Archive -Path $stage -DestinationPath $zip
+          gh release upload "$env:TAG" $zip --clobber -R "$env:GITHUB_REPOSITORY"
