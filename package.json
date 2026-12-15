@@ -1,0 +1,16 @@
+{
+  "name": "tiny-sync",
+  "version": "0.1.0",
+  "description": "Sync local SQLite data between machines and remote SQLite databases.",
+  "type": "module",
+  "main": "src/tinysync.js",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@luxorai/sandbox": "^1.12.1"
+  }
+}

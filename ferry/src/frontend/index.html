@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferry</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M6 18h20l-3 6H9z" fill="currentColor"/>
+      <path d="M11 18v-6h8l3 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M3 27c2.5 0 2.5-1.5 5-1.5s2.5 1.5 5 1.5 2.5-1.5 5-1.5 2.5 1.5 5 1.5 2.5-1.5 5-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <h1>Ferry</h1>
+    <span class="machine" id="machine" title="This machine's name, shown on what you add"></span>
+  </div>
+  <div class="actions">
+    <button class="pill" id="syncPill" title="Sync now">
+      <span class="dot" id="syncDot"></span><span id="syncText">Not synced yet</span>
+    </button>
+    <button class="icon" id="settingsBtn" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="compose" id="compose">
+    <textarea id="text" rows="1" placeholder="Type a note, or paste or drop an image…" spellcheck="true"></textarea>
+    <div class="compose-row">
+      <span class="hint">Enter to add · Shift+Enter for a new line</span>
+      <label class="ghost" title="Add an image">
+        <input type="file" id="file" accept="image/*" multiple hidden>Image…
+      </label>
+      <button class="primary" id="add">Add</button>
+    </div>
+  </section>
+
+  <section class="setup" id="setup" hidden>
+    <strong>Sync is off.</strong> <span id="setupMsg"></span> <button class="link" id="setupBtn">Open Settings</button>
+  </section>
+
+  <section class="board" id="board"></section>
+  <p class="empty" id="empty" hidden>Nothing here yet. Add a note or an image and it will show up on your other desktops after the next sync.</p>
+</main>
+
+<div class="drop" id="drop" hidden><div>Drop images to add them</div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog id="settings">
+  <form method="dialog" id="settingsForm">
+    <h2>Settings</h2>
+
+    <label>This machine's name
+      <input id="sMachine" maxlength="60" autocomplete="off">
+      <small>Shown on everything you add from here.</small>
+    </label>
+
+    <label>Space
+      <input id="sSpace" maxlength="40" autocomplete="off">
+      <small>Desktops with the same space and key share everything. Cloud volume: <code id="sVolume"></code></small>
+    </label>
+
+    <fieldset>
+      <legend>Luxor API key</legend>
+      <p class="keystate" id="keyState"></p>
+      <div class="keyrow">
+        <input id="sKey" type="password" placeholder="lx_…" autocomplete="off" spellcheck="false">
+        <button type="button" id="saveKey">Save key</button>
+        <button type="button" class="danger" id="clearKey" hidden>Remove</button>
+      </div>
+      <small>Stored in your system keychain, never in a file. Each sync starts a small Luxor Sandbox for a few seconds. No key yet? Make a workspace at luxor.ai/events/merry-shipmas.</small>
+    </fieldset>
+
+    <fieldset>
+      <legend>Recovery phrase</legend>
+      <div id="phraseNone">
+        <p class="keystate">Everything Ferry keeps in the cloud is encrypted with a 12-word phrase, like a wallet's seed phrase. Use the same phrase on every desktop. Nobody without it can read your data, Luxor included. Lose it and you can't either, so write it down.</p>
+        <div class="keyrow">
+          <button type="button" id="phraseCreate">Create a new phrase</button>
+          <button type="button" id="phraseEnterBtn">I have a phrase</button>
+        </div>
+      </div>
+      <div id="phraseNew" hidden>
+        <ol class="words" id="phraseWords"></ol>
+        <label class="check"><input type="checkbox" id="phraseConfirm"> I've written these 12 words down, in order</label>
+        <div class="keyrow">
+          <button type="button" class="primary" id="phraseSaveNew" disabled>Use this phrase</button>
+          <button type="button" class="phraseCancel">Cancel</button>
+        </div>
+      </div>
+      <div id="phraseEnter" hidden>
+        <textarea id="phraseInput" rows="3" placeholder="The 12 words from your other desktop, separated by spaces" spellcheck="false" autocomplete="off"></textarea>
+        <small class="err" id="phraseErr"></small>
+        <div class="keyrow">
+          <button type="button" class="primary" id="phraseSaveEntered">Use this phrase</button>
+          <button type="button" class="phraseCancel">Cancel</button>
+        </div>
+      </div>
+      <div id="phraseSet" hidden>
+        <p class="keystate">Phrase set. Its ID is <code id="phraseId"></code>, and it should match on every desktop.</p>
+        <ol class="words" id="phraseShown" hidden></ol>
+        <div class="keyrow">
+          <button type="button" id="phraseShow">Show phrase</button>
+          <button type="button" class="danger" id="phraseForget">Forget on this desktop</button>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="dialog-actions">
+      <button value="cancel" formnovalidate>Close</button>
+      <button class="primary" id="saveSettings" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

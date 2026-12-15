@@ -1,0 +1,8 @@
+{
+  "$schema": "https://tinyjs.app/schema/tinyjs.schema.json",
+  "name": "ferry",
+  "title": "Ferry",
+  "size": "1000x720",
+  "id": "app.tinysync.ferry",
+  "version": "0.1.0"
+}

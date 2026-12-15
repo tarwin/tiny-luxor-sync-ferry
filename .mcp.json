@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "merry-shipmas": {
+      "type": "http",
+      "url": "https://app.merryshipmas.com/api/mcp"
+    }
+  }
+}

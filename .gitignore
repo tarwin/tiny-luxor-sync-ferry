@@ -1,0 +1,9 @@
+.env
+.env.*
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+.ferry-b/
+ferry/.build/
+.claude/settings.local.json
