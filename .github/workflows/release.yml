@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 env:
-  TINYJS_VERSION: v0.29.0
+  TINYJS_VERSION: v0.82.0
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
@@ -33,11 +33,11 @@ jobs:
     strategy:
       matrix:
         include:
-          # tinyjs v0.29.0's prebuilt Linux runtime needs glibc 2.38, so Ubuntu 24.04 is the floor.
+          # glibc floor: build on the oldest supported distro (tinyjs releases target 22.04 too).
           - arch: x86_64
-            runner: ubuntu-24.04
+            runner: ubuntu-22.04
           - arch: arm64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-22.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
