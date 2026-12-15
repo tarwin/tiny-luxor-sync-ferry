@@ -33,10 +33,11 @@ jobs:
     strategy:
       matrix:
         include:
+          # tinyjs v0.29.0's prebuilt Linux runtime needs glibc 2.38, so Ubuntu 24.04 is the floor.
           - arch: x86_64
-            runner: ubuntu-22.04   # glibc floor: build on the oldest supported distro
+            runner: ubuntu-24.04
           - arch: arm64
-            runner: ubuntu-22.04-arm
+            runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +76,9 @@ jobs:
       - name: Install tinyjs
         shell: pwsh
         run: |
-          irm https://tinyjs.app/install.ps1 | iex
+          # The served script starts with a BOM, which breaks `irm | iex`; run it from a file instead.
+          Invoke-WebRequest https://tinyjs.app/install.ps1 -OutFile "$env:RUNNER_TEMP\install-tinyjs.ps1"
+          & "$env:RUNNER_TEMP\install-tinyjs.ps1"
           "$env:LOCALAPPDATA\tinyjs" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Build
         working-directory: ferry
