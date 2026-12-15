@@ -4,48 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ferry</title>
+<script>
+  // Theme before first paint, so the window never flashes the wrong one. "auto" follows the system.
+  (() => {
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const pick = localStorage.getItem('ferry-theme') || 'auto';
+      document.documentElement.dataset.theme = pick === 'auto' ? (dark.matches ? 'dark' : 'light') : pick;
+      document.documentElement.dataset.themePick = pick;
+    };
+    apply();
+    dark.addEventListener('change', apply);
+    window.ferryTheme = apply;
+  })();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="bar">
+<!-- On macOS the window has no title bar (tinyjs.json): this bar is what you drag, and the traffic lights sit at its left. -->
+<header class="topbar" id="topbar" data-tiny-drag>
   <div class="brand">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M6 18h20l-3 6H9z" fill="currentColor"/>
-      <path d="M11 18v-6h8l3 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M3 27c2.5 0 2.5-1.5 5-1.5s2.5 1.5 5 1.5 2.5-1.5 5-1.5 2.5 1.5 5 1.5 2.5-1.5 5-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <svg class="mark" viewBox="0 0 40 32" aria-hidden="true">
+      <path class="sail-l" d="M20 3 L14 19 L20 19 Z"/>
+      <path class="sail-r" d="M20 3 L20 19 L26 19 Z"/>
+      <path class="hull-l" d="M5 18 L20 19 L20 25 L10 25 Z"/>
+      <path class="hull-r" d="M35 18 L20 19 L20 25 L30 25 Z"/>
+      <path class="wave" d="M2 28.5c3 0 3-1.6 6-1.6s3 1.6 6 1.6 3-1.6 6-1.6 3 1.6 6 1.6 3-1.6 6-1.6 3 1.6 6 1.6"/>
     </svg>
     <h1>Ferry</h1>
-    <span class="machine" id="machine" title="This machine's name, shown on what you add"></span>
   </div>
+
+  <label class="search" data-tiny-nodrag>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+    <input id="search" type="search" placeholder="Search notes" autocomplete="off" spellcheck="false" aria-label="Search notes">
+    <kbd id="searchKey">⌘K</kbd>
+  </label>
+
   <div class="actions">
-    <button class="pill" id="syncPill" title="Sync now">
+    <button class="stamp" id="syncPill" title="Sync now">
       <span class="dot" id="syncDot"></span><span id="syncText">Not synced yet</span>
     </button>
+    <button class="icon theme" id="themeBtn" title="Theme: Auto" aria-label="Theme">
+      <svg class="t-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></svg>
+      <svg class="t-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+      <svg class="t-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+    </button>
     <button class="icon" id="settingsBtn" title="Settings" aria-label="Settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
     </button>
   </div>
 </header>
 
 <main>
-  <section class="compose" id="compose">
-    <textarea id="text" rows="1" placeholder="Type a note, or paste or drop an image…" spellcheck="true"></textarea>
-    <div class="compose-row">
-      <span class="hint">Enter to add · Shift+Enter for a new line</span>
-      <label class="ghost" title="Add an image">
-        <input type="file" id="file" accept="image/*" multiple hidden>Image…
-      </label>
-      <button class="primary" id="add">Add</button>
-    </div>
-  </section>
+  <div class="desk-head">
+    <section class="compose" id="compose">
+      <div class="compose-label"><span>New note</span><span class="machine" id="machine" title="This machine's name, shown on what you add"></span></div>
+      <textarea id="text" rows="2" placeholder="Write something, or paste or drop an image…" spellcheck="true"></textarea>
+      <div class="compose-row">
+        <span class="hint"><kbd>Enter</kbd> to add · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span>
+        <label class="ghost" title="Add an image">
+          <input type="file" id="file" accept="image/*" multiple hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="1.5"/><circle cx="7" cy="8.5" r="1.5"/><path d="m3 15 4.5-4.5 3 3 2-2 4.5 4.5"/></svg>
+          Image
+        </label>
+        <button class="primary" id="add">Add</button>
+      </div>
+    </section>
 
-  <section class="setup" id="setup" hidden>
-    <strong>Sync is off.</strong> <span id="setupMsg"></span> <button class="link" id="setupBtn">Open Settings</button>
-  </section>
+    <section class="setup" id="setup" hidden>
+      <span class="tape" aria-hidden="true"></span>
+      <strong>Sync is off.</strong> <span id="setupMsg"></span> <button class="link" id="setupBtn">Open Settings</button>
+    </section>
+  </div>
 
+  <p class="results" id="results" hidden></p>
   <section class="board" id="board"></section>
-  <p class="empty" id="empty" hidden>Nothing here yet. Add a note or an image and it will show up on your other desktops after the next sync.</p>
+  <div class="empty" id="empty" hidden>
+    <svg viewBox="0 0 40 32" aria-hidden="true">
+      <path d="M20 3 L14 19 L20 19 Z"/><path d="M20 3 L20 19 L26 19 Z" opacity=".6"/>
+      <path d="M5 18 L20 19 L20 25 L10 25 Z"/><path d="M35 18 L20 19 L20 25 L30 25 Z" opacity=".6"/>
+    </svg>
+    <p>Nothing aboard yet. Add a note or an image and it will cross to your other desktops on the next sync.</p>
+  </div>
 </main>
 
 <div class="drop" id="drop" hidden><div>Drop images to add them</div></div>

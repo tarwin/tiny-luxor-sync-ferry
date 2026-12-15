@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Ferry app icon: a folded paper boat on cut-paper waves. macOS grid: 824px rounded square at 100,100. -->
+  <defs>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8efdd"/>
+      <stop offset="1" stop-color="#efd9b6"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f19a7c"/>
+      <stop offset="1" stop-color="#df6f57"/>
+    </linearGradient>
+    <linearGradient id="hullL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf7"/>
+      <stop offset="1" stop-color="#f1e8d6"/>
+    </linearGradient>
+    <linearGradient id="hullR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2d4b7"/>
+      <stop offset="1" stop-color="#cfbf9f"/>
+    </linearGradient>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="-5" stdDeviation="7" flood-color="#0b2a33" flood-opacity=".28"/>
+    </filter>
+    <filter id="boatShadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#5a3d1c" flood-opacity=".22"/>
+    </filter>
+    <filter id="sunShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#8a4a2a" flood-opacity=".22"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .27  0 0 0 0 .18  0 0 0 .55 0"/>
+    </filter>
+    <filter id="tileShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".28"/>
+    </filter>
+  </defs>
+
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#1d5c6b" filter="url(#tileShadow)"/>
+
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <!-- sun -->
+    <circle cx="704" cy="318" r="92" fill="url(#sun)" filter="url(#sunShadow)"/>
+    <!-- far wave -->
+    <path filter="url(#lift)" fill="#9cc6c8" d="M100 642 C 180 612, 250 612, 330 640 S 480 670, 560 640 S 720 606, 800 634 S 900 660, 924 650 V 924 H 100 Z"/>
+
+    <!-- paper boat -->
+    <g filter="url(#boatShadow)">
+      <!-- sail: two faces split by the centre fold -->
+      <path d="M512 286 L 384 612 L 512 612 Z" fill="#fffdf8"/>
+      <path d="M512 286 L 512 612 L 640 612 Z" fill="#dccdae"/>
+      <!-- hull ends folded up -->
+      <path d="M236 596 L 384 612 L 352 646 Z" fill="#f4ecdb"/>
+      <path d="M788 596 L 640 612 L 672 646 Z" fill="#cbbb99"/>
+      <!-- hull: left face lit, right face in shade -->
+      <path d="M236 596 L 512 612 L 512 728 L 330 728 Z" fill="url(#hullL)"/>
+      <path d="M788 596 L 512 612 L 512 728 L 694 728 Z" fill="url(#hullR)"/>
+      <!-- crease lines -->
+      <path d="M512 612 V 728" stroke="#cbbd9f" stroke-width="3" opacity=".7"/>
+      <path d="M512 286 V 612" stroke="#d7cab0" stroke-width="2.5" opacity=".6"/>
+    </g>
+
+    <!-- middle wave, over the hull's foot -->
+    <path filter="url(#lift)" fill="#4f949b" d="M100 712 C 170 690, 240 688, 310 708 S 440 744, 520 716 S 670 680, 760 704 S 880 732, 924 720 V 924 H 100 Z"/>
+    <!-- front wave -->
+    <path filter="url(#lift)" fill="#1d5c6b" d="M100 800 C 190 772, 270 772, 352 796 S 512 830, 600 800 S 760 766, 840 790 S 910 806, 924 800 V 924 H 100 Z"/>
+    <!-- foam flecks -->
+    <g fill="#f8efdd" opacity=".85">
+      <ellipse cx="250" cy="756" rx="22" ry="5"/>
+      <ellipse cx="640" cy="742" rx="16" ry="4"/>
+      <ellipse cx="452" cy="846" rx="26" ry="5"/>
+      <ellipse cx="792" cy="852" rx="18" ry="4"/>
+    </g>
+
+    <!-- paper grain over everything -->
+    <rect x="100" y="100" width="824" height="824" filter="url(#grain)" opacity=".22" style="mix-blend-mode:multiply"/>
+    <!-- soft top highlight, like light on a card -->
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>
+  </g>
+</svg>

@@ -3,136 +3,242 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ferry: notes and images that sync between your desktops</title>
-<meta name="description" content="Ferry is a small desktop app for notes and images. It keeps everything on your machine and syncs your desktops through a short-lived, encrypted Luxor Sandbox. No server to run.">
+<title>Ferry: notes and images that sail between your desktops</title>
+<meta name="description" content="Ferry is a small desktop app for notes and images. Everything lives on your machine; a short-lived, encrypted Luxor Sandbox carries changes to your other desktops. No server to run.">
+<meta property="og:title" content="Ferry">
+<meta property="og:description" content="Notes and images that sail between your desktops, encrypted with your own phrase.">
+<meta property="og:image" content="https://tarwin.github.io/tiny-luxor-sync-ferry/shots/light.jpg">
 <link rel="icon" href="icon.png">
 <style>
+  @font-face { font-family: 'Fraunces'; src: url(fonts/fraunces.woff2) format('woff2'); font-weight: 400 700; }
+  @font-face { font-family: 'Fraunces'; src: url(fonts/fraunces-italic.woff2) format('woff2'); font-weight: 400 700; font-style: italic; }
+  @font-face { font-family: 'Newsreader'; src: url(fonts/newsreader.woff2) format('woff2'); font-weight: 400 600; }
+  @font-face { font-family: 'Newsreader'; src: url(fonts/newsreader-italic.woff2) format('woff2'); font-weight: 400 600; font-style: italic; }
+  @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime-400.woff2) format('woff2'); font-weight: 400; }
+  @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime-700.woff2) format('woff2'); font-weight: 700; }
+
   :root {
-    --bg: #f4f1ea; --paper: #fffdf8; --ink: #1f2a30; --muted: #6b7479; --line: #e2ddd1;
-    --sea: #1d5c6b; --sea-soft: #d8e9ec; --on-sea: #fffdf8;
-    --shadow: 0 1px 2px rgba(31,42,48,.06), 0 6px 20px rgba(31,42,48,.07);
-    color-scheme: light dark;
+    --desk: #ebe2d0; --desk-deep: #e0d3ba; --card: #fffcf4; --card-edge: #e7dcc6;
+    --rule: rgba(64, 120, 150, .16); --margin: rgba(214, 96, 84, .38);
+    --ink: #2a2622; --ink-soft: #6f665b; --ink-faint: #a59a89;
+    --sea: #1d5c6b; --sea-ink: #fffcf4; --coral: #d9654f; --tape: rgba(236, 214, 160, .75);
+    --shadow: 0 1px 1px rgba(80,60,30,.08), 0 2px 6px rgba(80,60,30,.08), 0 14px 28px -14px rgba(80,60,30,.3);
+    --serif: 'Newsreader', Georgia, serif; --display: 'Fraunces', Georgia, serif; --type: 'Courier Prime', ui-monospace, monospace;
+    color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #14191c; --paper: #1d2428; --ink: #e7ecee; --muted: #93a0a6; --line: #2c363b;
-      --sea: #6cb7c7; --sea-soft: #1f3a41; --on-sea: #10272d; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25); }
+    :root {
+      --desk: #1a1d1f; --desk-deep: #141618; --card: #2a2b29; --card-edge: #3a3a36;
+      --rule: rgba(140,190,210,.09); --margin: rgba(230,120,105,.28);
+      --ink: #ece5d8; --ink-soft: #b3aa9c; --ink-faint: #7d766b;
+      --sea: #7cc0cc; --sea-ink: #11262b; --coral: #ec8a74; --tape: rgba(200,180,130,.3);
+      --shadow: 0 1px 1px rgba(0,0,0,.3), 0 14px 28px -12px rgba(0,0,0,.6);
+      color-scheme: dark;
+    }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  main { max-width: 880px; margin: 0 auto; padding: 0 24px 64px; }
-  a { color: var(--sea); }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; text-decoration: none; color: var(--ink); }
-  .brand img { width: 32px; height: 32px; border-radius: 8px; }
-  nav a { color: var(--muted); text-decoration: none; margin-left: 20px; font-size: 15px; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink); font: 18px/1.6 var(--serif); -webkit-font-smoothing: antialiased;
+    background: radial-gradient(120% 80% at 50% 0%, var(--desk) 40%, var(--desk-deep) 100%) fixed;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .5; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .24 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 24px 72px; }
+  a { color: var(--sea); text-underline-offset: 3px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+  .brand img { width: 40px; height: 40px; }
+  .brand span { font: italic 600 26px/1 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+  nav a { margin-left: 22px; color: var(--ink-soft); text-decoration: none; font: 700 12.5px var(--type); letter-spacing: .08em; text-transform: uppercase; }
   nav a:hover { color: var(--ink); }
 
-  .hero { padding: 56px 0 40px; display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center; }
-  .hero h1 { font-size: clamp(34px, 5vw, 50px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 18px; text-wrap: balance; }
-  .hero p { color: var(--muted); font-size: 19px; margin: 0 0 28px; max-width: 34em; }
-  .hero > img { width: 168px; height: 168px; border-radius: 36px; box-shadow: var(--shadow); }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px;
-    background: var(--sea); color: var(--on-sea); font-weight: 600; text-decoration: none; }
+  .hero { text-align: center; padding: 48px 0 36px; }
+  .eyebrow { font: 700 12px var(--type); letter-spacing: .14em; text-transform: uppercase; color: var(--coral); }
+  h1 { font: italic 600 clamp(40px, 6vw, 66px)/1.05 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1; letter-spacing: -.02em; margin: 14px auto 18px; max-width: 13em; text-wrap: balance; }
+  .lede { font-size: 21px; color: var(--ink-soft); max-width: 34em; margin: 0 auto 30px; text-wrap: pretty; }
+  .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 8px; text-decoration: none;
+    background: var(--sea); color: var(--sea-ink); font: 700 13.5px var(--type); letter-spacing: .07em; text-transform: uppercase;
+    box-shadow: 0 1px 0 rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.15);
+  }
   .btn:hover { filter: brightness(1.08); }
-  .btn.ghost { background: transparent; color: var(--sea); box-shadow: inset 0 0 0 1.5px var(--sea); }
-  .small { font-size: 14px; color: var(--muted); }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--card-edge); }
+  .small { font: 13px var(--type); color: var(--ink-faint); margin-top: 14px; }
 
-  section { padding: 40px 0; border-top: 1px solid var(--line); }
-  h2 { font-size: 26px; letter-spacing: -.01em; margin: 0 0 20px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
-  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
-  .card h3 { margin: 0 0 6px; font-size: 17px; }
-  .card p { margin: 0; color: var(--muted); font-size: 15px; }
-  .card .os { display: flex; justify-content: space-between; align-items: baseline; }
-  .card .dl { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-  .card .dl a { font-weight: 600; text-decoration: none; }
-  .card .dl a:hover { text-decoration: underline; }
+  /* A Mac window around each screenshot. The app draws its own top bar, so only the traffic lights are added. */
+  .window { position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 30px 70px -20px rgba(50,35,10,.45), 0 10px 20px -10px rgba(50,35,10,.2); background: var(--card); }
+  .window img { display: block; width: 100%; height: auto; }
+  .window svg.lights { position: absolute; inset: 0; width: 100%; height: auto; pointer-events: none; }
+  .shot { margin: 8px auto 0; max-width: 1000px; }
+  .tabs { display: flex; justify-content: center; gap: 6px; margin: 34px 0 18px; }
+  .tabs button {
+    border: 1.5px solid var(--card-edge); background: transparent; color: var(--ink-soft); border-radius: 6px; padding: 6px 14px; cursor: pointer;
+    font: 700 12px var(--type); letter-spacing: .08em; text-transform: uppercase; transform: rotate(-1deg);
+  }
+  .tabs button[aria-pressed="true"] { border-color: var(--sea); color: var(--sea); transform: rotate(0); }
+  .shot .window img.dark { display: none; }
+  .shot[data-show="dark"] .window img.light { display: none; }
+  .shot[data-show="dark"] .window img.dark { display: block; }
 
-  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-  ol.steps li { counter-increment: s; position: relative; padding-left: 44px; }
-  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
-    background: var(--sea-soft); color: var(--sea); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
-  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--sea-soft); padding: 1px 6px; border-radius: 5px; }
-  footer { border-top: 1px solid var(--line); padding: 28px 0 0; color: var(--muted); font-size: 14px; }
+  section { padding: 72px 0 0; }
+  h2 { font: italic 600 38px/1.1 var(--display); font-variation-settings: 'SOFT' 100; margin: 0 0 10px; letter-spacing: -.01em; }
+  .section-lede { color: var(--ink-soft); margin: 0 0 32px; max-width: 36em; }
 
-  @media (max-width: 640px) {
-    .hero { grid-template-columns: 1fr; padding-top: 24px; }
-    .hero > img { width: 96px; height: 96px; border-radius: 22px; grid-row: 1; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 26px 22px; }
+  .card {
+    position: relative; padding: 16px 18px 18px 46px; border-radius: 2px; box-shadow: var(--shadow);
+    background:
+      linear-gradient(90deg, transparent 30px, var(--margin) 30px, var(--margin) 31.5px, transparent 31.5px),
+      repeating-linear-gradient(180deg, transparent 0 26px, var(--rule) 26px 27px) 0 40px / 100% calc(100% - 40px) no-repeat,
+      var(--card);
+  }
+  .card:nth-child(3n+1) { transform: rotate(-.6deg); } .card:nth-child(3n+2) { transform: rotate(.5deg); } .card:nth-child(3n) { transform: rotate(-.3deg); }
+  .card h3 { margin: 0 0 6px; font: 700 12.5px/1.8 var(--type); letter-spacing: .1em; text-transform: uppercase; color: var(--coral); }
+  .card p { margin: 0; font-size: 17px; line-height: 27px; }
+
+  .split { display: grid; grid-template-columns: 1fr 1.25fr; gap: 44px; align-items: center; }
+  .split ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .split li { padding-left: 26px; position: relative; }
+  .split li::before { content: '⛴'; position: absolute; left: 0; top: 0; font-size: 15px; color: var(--sea); }
+  kbd { font: 700 12px var(--type); padding: 2px 6px 3px; border: 1px solid var(--card-edge); border-bottom-width: 2px; border-radius: 4px; background: var(--card); }
+
+  .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; }
+  .dl { position: relative; background: var(--card); padding: 22px 20px 20px; box-shadow: var(--shadow); border-radius: 3px; }
+  .dl::before { content: ''; position: absolute; top: -10px; left: 50%; width: 84px; height: 22px; margin-left: -42px; background: var(--tape); transform: rotate(-2deg); }
+  .dl h3 { margin: 0; font: italic 600 26px var(--display); }
+  .dl .req { font: 12.5px var(--type); color: var(--ink-faint); margin: 2px 0 10px; }
+  .dl p { margin: 0 0 14px; font-size: 16px; color: var(--ink-soft); }
+  .dl a.file { display: block; font: 700 13.5px var(--type); margin-top: 6px; }
+  code { font: 13.5px var(--type); background: color-mix(in srgb, var(--sea) 12%, transparent); padding: 1px 5px; border-radius: 4px; }
+
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; max-width: 40em; }
+  ol.steps li { counter-increment: s; position: relative; padding-left: 50px; }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border: 1.5px solid var(--coral); border-radius: 50%;
+    display: grid; place-items: center; font: 700 14px var(--type); color: var(--coral); transform: rotate(-6deg);
+  }
+  footer { margin-top: 80px; padding-top: 24px; border-top: 1px dashed var(--card-edge); font: 13px var(--type); color: var(--ink-faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  footer a { color: var(--ink-soft); }
+
+  @media (max-width: 760px) {
     nav { display: none; }
+    .split { grid-template-columns: 1fr; }
+    body { font-size: 17px; }
   }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <a class="brand" href="./"><img src="icon.png" alt="">Ferry</a>
-    <nav><a href="#download">Download</a><a href="#how">How it works</a><a href="https://github.com/tarwin/tiny-luxor-sync-ferry">Source</a></nav>
+    <a class="brand" href="./"><img src="icon.png" alt=""><span>Ferry</span></a>
+    <nav><a href="#tour">Tour</a><a href="#how">How it works</a><a href="#download">Download</a><a href="https://github.com/tarwin/tiny-luxor-sync-ferry">Source</a></nav>
   </header>
 
   <div class="hero">
-    <div>
-      <h1>Your notes and images, on every desktop you use.</h1>
-      <p>Ferry is a small desktop app for notes and images. Everything lives on your own machine. When you change something,
-        a short-lived cloud sandbox carries the changes to your other desktops, encrypted, then shuts down. There's no server to run and no account to make.</p>
-      <div class="cta">
-        <a class="btn" id="primary" href="#download">Download Ferry</a>
-        <a class="btn ghost" href="https://github.com/tarwin/tiny-luxor-sync-ferry">View the source</a>
-      </div>
+    <div class="eyebrow">Mac · Windows · Linux</div>
+    <h1>Notes and images that sail between your desktops.</h1>
+    <p class="lede">Ferry keeps everything on your own machine. When something changes, a small cloud sandbox carries it across to your other desktops, sealed with your own 12-word phrase, then shuts down. There's no server to run and no account to make.</p>
+    <div class="cta">
+      <a class="btn" id="primary" href="#download">Download Ferry</a>
+      <a class="btn ghost" href="https://github.com/tarwin/tiny-luxor-sync-ferry">View the source</a>
     </div>
-    <img src="icon.png" alt="Ferry app icon">
+    <p class="small" id="version">Free and open source</p>
   </div>
 
-  <section id="download">
-    <h2>Download</h2>
+  <div class="shot" id="shot" data-show="light">
+    <div class="tabs" role="group" aria-label="Screenshot theme">
+      <button type="button" data-show="light" aria-pressed="true">By day</button>
+      <button type="button" data-show="dark" aria-pressed="false">By night</button>
+    </div>
+    <div class="window">
+      <img class="light" src="shots/light.jpg" width="2200" height="1520" alt="Ferry's board: index-card notes and taped-down photos on a paper desk, with search and a 'Synced 2m ago' stamp in the top bar.">
+      <img class="dark" src="shots/dark.jpg" width="2200" height="1520" alt="The same board in Ferry's night theme." loading="lazy">
+      <svg class="lights" viewBox="0 0 1100 760" aria-hidden="true"><circle cx="24" cy="26" r="6" fill="#ff5f57"/><circle cx="44" cy="26" r="6" fill="#febc2e"/><circle cx="64" cy="26" r="6" fill="#28c840"/></svg>
+    </div>
+  </div>
+
+  <section id="tour">
+    <h2>A desk, not a database</h2>
+    <p class="section-lede">Ferry is deliberately small. Jot something on one machine and it's waiting on the other by the time you sit down there.</p>
     <div class="cards">
-      <div class="card">
-        <div class="os"><h3>macOS</h3><span class="small">15 or later</span></div>
-        <p>One app for Apple Silicon and Intel. Signed and notarized.</p>
-        <div class="dl"><a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-macos.dmg">Ferry-macos.dmg</a></div>
+      <div class="card"><h3>Notes on cards</h3><p>Type and press Enter. Click any note to edit it right where it sits.</p></div>
+      <div class="card"><h3>Images too</h3><p>Paste, drop or pick a picture. Each one is stored once, however many times it's added.</p></div>
+      <div class="card"><h3>Arrange the desk</h3><p>Drag cards into any order you like. The order follows you to every desktop.</p></div>
+      <div class="card"><h3>By day or night</h3><p>A warm paper theme and a lamp-lit night one. Follow your system, or pick one.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="split">
+      <div>
+        <h2>Find it fast</h2>
+        <p class="section-lede">Press <kbd>⌘K</kbd> (or <kbd>Ctrl K</kbd>) anywhere and start typing.</p>
+        <ul>
+          <li>Matches notes, image names and the machine that added them.</li>
+          <li>Highlights every match, like a marker on paper.</li>
+          <li><kbd>Esc</kbd> clears it and puts the whole desk back.</li>
+        </ul>
       </div>
-      <div class="card">
-        <div class="os"><h3>Windows</h3><span class="small">10 or 11, x64</span></div>
-        <p>Unzip and run <code>ferry.exe</code> from the Ferry folder. Windows may warn you the first time, because the app isn't code-signed yet: choose More info, then Run anyway.</p>
-        <div class="dl"><a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-windows-x64.zip">Ferry-windows-x64.zip</a></div>
-      </div>
-      <div class="card">
-        <div class="os"><h3>Linux</h3><span class="small">Ubuntu 22.04+</span></div>
-        <p>Needs WebKitGTK: <code>sudo apt install libwebkit2gtk-4.1-0</code>. Extract, then run <code>./ferry</code> from the Ferry folder.</p>
-        <div class="dl">
-          <a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-linux-x86_64.tar.gz">Ferry-linux-x86_64.tar.gz</a>
-          <a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-linux-arm64.tar.gz">Ferry-linux-arm64.tar.gz</a>
-        </div>
+      <div class="window">
+        <img src="shots/search.jpg" width="2200" height="1520" loading="lazy" alt="Searching for 'ferry' shows two matching notes, with the word highlighted.">
+        <svg class="lights" viewBox="0 0 1100 760" aria-hidden="true"><circle cx="24" cy="26" r="6" fill="#ff5f57"/><circle cx="44" cy="26" r="6" fill="#febc2e"/><circle cx="64" cy="26" r="6" fill="#28c840"/></svg>
       </div>
     </div>
-    <p class="small">All versions are on the <a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases">releases page</a>.</p>
   </section>
 
   <section id="how">
-    <h2>How it works</h2>
+    <h2>How the crossing works</h2>
+    <p class="section-lede">No server sits in the middle. Your desktops take turns using one small storage volume in your own Luxor account.</p>
     <div class="cards">
-      <div class="card"><h3>Local first</h3><p>Each desktop keeps its notes in its own SQLite file. Images are stored as files. Ferry works offline and syncs when it can.</p></div>
-      <div class="card"><h3>A sandbox per sync</h3><p>A sync starts a small Luxor Sandbox with your space's storage attached. It merges everyone's changes, swaps missing images, and shuts down a few seconds later.</p></div>
-      <div class="card"><h3>Encrypted with your phrase</h3><p>Notes and images are encrypted on your desktop with a 12-word phrase before they leave. The cloud copy can't be read without it.</p></div>
-      <div class="card"><h3>Later edit wins</h3><p>If two desktops change the same note, the most recent edit ends up on every copy. Deletes travel too.</p></div>
+      <div class="card"><h3>Local first</h3><p>Each desktop keeps its notes in its own SQLite file, so Ferry works offline and syncs when it can.</p></div>
+      <div class="card"><h3>A sandbox per sync</h3><p>A sync starts a Luxor Sandbox with your space attached, merges everyone's changes and shuts down a few seconds later.</p></div>
+      <div class="card"><h3>Sealed with your phrase</h3><p>Notes and images are encrypted on your desktop before they leave. Without your 12 words the cloud copy is unreadable.</p></div>
+      <div class="card"><h3>Later edit wins</h3><p>If two desktops change the same note, the most recent edit ends up on every copy. Deletes cross too.</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Download</h2>
+    <p class="section-lede">Every version is also on the <a href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases">releases page</a>.</p>
+    <div class="downloads">
+      <div class="dl">
+        <h3>macOS</h3><div class="req">15 or later · Apple Silicon and Intel</div>
+        <p>Signed and notarized. Open the disk image and drag Ferry to Applications.</p>
+        <a class="file" href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-macos.dmg">Ferry-macos.dmg</a>
+      </div>
+      <div class="dl">
+        <h3>Windows</h3><div class="req">10 or 11 · x64</div>
+        <p>Unzip and run <code>ferry.exe</code> from the Ferry folder. Windows may warn you the first time: choose More info, then Run anyway.</p>
+        <a class="file" href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-windows-x64.zip">Ferry-windows-x64.zip</a>
+      </div>
+      <div class="dl">
+        <h3>Linux</h3><div class="req">Ubuntu 22.04+ · x86_64 and arm64</div>
+        <p>Needs WebKitGTK: <code>sudo apt install libwebkit2gtk-4.1-0</code>. Extract, then run <code>./ferry</code>.</p>
+        <a class="file" href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-linux-x86_64.tar.gz">Ferry-linux-x86_64.tar.gz</a>
+        <a class="file" href="https://github.com/tarwin/tiny-luxor-sync-ferry/releases/latest/download/Ferry-linux-arm64.tar.gz">Ferry-linux-arm64.tar.gz</a>
+      </div>
     </div>
   </section>
 
   <section id="start">
-    <h2>Getting started</h2>
+    <h2>Setting sail</h2>
     <ol class="steps">
       <li>Get a Luxor API key at <a href="https://luxor.ai">luxor.ai</a>. Ferry runs its syncs in your own Luxor account.</li>
-      <li>Open Ferry, go to Settings, and paste the key. Pick a space name.</li>
-      <li>Ferry gives you a 12-word phrase. Write it down.</li>
-      <li>On your other desktops, use the same key, the same space name and the same phrase.</li>
-      <li>Ferry syncs when you make a change, when its window gains focus, and every two minutes while it's in front. You can also click the sync status to sync right away.</li>
+      <li>Open Ferry, go to Settings, paste the key and pick a space name.</li>
+      <li>Create a 12-word phrase and write it down. It's the only way to read your cloud copy.</li>
+      <li>On your other desktops, use the same key, space and phrase.</li>
+      <li>That's it. Ferry syncs when you change something, when its window comes to the front, and every two minutes while it's there. Click the sync stamp to sync right away.</li>
     </ol>
   </section>
 
   <footer>
-    Ferry is open source. Built with <a href="https://tinyjs.app">TinyJS</a> and <a href="https://luxor.ai">Luxor</a>.
-    · <a href="https://github.com/tarwin/tiny-luxor-sync-ferry">GitHub</a>
+    <span>Ferry is open source. Built with <a href="https://tinyjs.app">TinyJS</a> and <a href="https://luxor.ai">Luxor</a>.</span>
+    <a href="https://github.com/tarwin/tiny-luxor-sync-ferry">github.com/tarwin/tiny-luxor-sync-ferry</a>
   </footer>
 </main>
 <script>
@@ -141,6 +247,19 @@
   const pick = /Mac/.test(ua) ? ['Ferry-macos.dmg', 'macOS'] : /Windows/.test(ua) ? ['Ferry-windows-x64.zip', 'Windows']
     : /Linux/.test(ua) && !/Android/.test(ua) ? [/aarch64|arm64/.test(ua) ? 'Ferry-linux-arm64.tar.gz' : 'Ferry-linux-x86_64.tar.gz', 'Linux'] : null;
   if (pick) { const b = document.getElementById('primary'); b.href = base + pick[0]; b.textContent = `Download for ${pick[1]}`; }
+
+  // Day / night screenshot tabs; start on the visitor's own theme.
+  const shot = document.getElementById('shot');
+  const show = (which) => {
+    shot.dataset.show = which;
+    shot.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.show === which)));
+  };
+  shot.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => show(b.dataset.show)));
+  if (matchMedia('(prefers-color-scheme: dark)').matches) show('dark');
+
+  // Show the latest version number under the buttons.
+  fetch('https://api.github.com/repos/tarwin/tiny-luxor-sync-ferry/releases/latest').then((r) => r.ok ? r.json() : null)
+    .then((rel) => { if (rel?.tag_name) document.getElementById('version').textContent = `Free and open source · ${rel.tag_name}`; }).catch(() => {});
 </script>
 </body>
 </html>

@@ -59,12 +59,10 @@ function renderSync() {
     text.textContent = s.error;
   } else {
     dot.classList.add('ok');
-    const moved = [];
-    if (s.pulled) moved.push(`${s.pulled} in`);
-    if (s.pushed) moved.push(`${s.pushed} out`);
-    text.textContent = `Synced ${ago(s.at)}${moved.length ? ` · ${moved.join(', ')}` : ''}`;
+    text.textContent = `Synced ${ago(s.at)}`;
   }
-  $('syncPill').title = s?.ok ? `Last sync took ${(s.ms / 1000).toFixed(1)}s. Click to sync now.` : 'Sync now';
+  const moved = s?.ok ? [s.pulled && `${s.pulled} in`, s.pushed && `${s.pushed} out`].filter(Boolean).join(', ') : '';
+  $('syncPill').title = s?.ok ? `Last sync took ${(s.ms / 1000).toFixed(1)}s${moved ? ` (${moved})` : ''}. Click to sync now.` : (s?.error || 'Sync now');
   $('setup').hidden = ready();
   $('setupMsg').textContent = !state.hasKey && !state.phrase.set
     ? 'Add your Luxor API key and a recovery phrase, and everything here will cross to your other desktops, encrypted.'
@@ -72,35 +70,141 @@ function renderSync() {
   $('machine').textContent = state.settings.machine ? `on ${state.settings.machine}` : '';
 }
 
-function cardHTML(item) {
+// Each card keeps the same slight tilt on every render, so nothing jumps when the board redraws.
+function tiltOf(id) {
+  let h = 0;
+  for (const c of String(id)) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+  return ((h % 9) - 4) * 0.35;
+}
+
+// ---------- search ----------
+const search = $('search');
+const query = () => search.value.trim().toLowerCase();
+function matches(item, q) {
+  if (!q) return true;
+  return [item.text, item.name, item.from, item.editedBy].some((f) => f && String(f).toLowerCase().includes(q));
+}
+// Escape the text and wrap each match in <mark>.
+function highlight(text, q) {
+  const s = String(text ?? '');
+  if (!q) return esc(s);
+  const lower = s.toLowerCase();
+  let out = '', at = 0, i;
+  while ((i = lower.indexOf(q, at)) !== -1) {
+    out += esc(s.slice(at, i)) + `<mark>${esc(s.slice(i, i + q.length))}</mark>`;
+    at = i + q.length;
+  }
+  return out + esc(s.slice(at));
+}
+
+function cardHTML(item, index, q) {
   const from = item.editedBy && item.editedBy !== item.from ? `${item.from} → ${item.editedBy}` : item.from;
   const when = ago(item.editedAt ?? item.createdAt);
   let body;
   if (item.kind === 'image') {
     const src = imageCache.get(item.blob);
     body = src
-      ? `<img src="${esc(src)}" alt="${esc(item.name || 'image')}">`
+      ? `<img src="${esc(src)}" alt="${esc(item.name || 'image')}" draggable="false">`
       : `<div class="pending" data-hash="${esc(item.blob)}">Image arrives with the next sync</div>`;
   } else {
-    body = `<div class="body" title="Double-click to edit">${esc(item.text)}</div>`;
+    body = `<div class="body" title="Click to edit">${highlight(item.text, q)}</div>`;
   }
   return `
-    <article class="card${arrived.has(item.id) ? ' arrived' : ''}" data-id="${esc(item.id)}" data-kind="${esc(item.kind)}">
+    <article class="card${arrived.has(item.id) ? ' arrived' : ''}" data-id="${esc(item.id)}" data-kind="${esc(item.kind)}" style="--tilt:${tiltOf(item.id)}deg;--i:${Math.min(index, 20)}">
       ${body}
       <footer>
-        <span class="from"><i style="background:${machineColor(item.editedBy || item.from)}"></i>${esc(from || 'unknown')}</span>
+        <span class="from"><i style="background:${machineColor(item.editedBy || item.from)}"></i><b>${highlight(from || 'unknown', q)}</b></span>
         <span class="when">${esc(when)}</span>
-        <button class="mini copy" title="Copy">Copy</button>
-        <button class="mini del" title="Delete everywhere">Delete</button>
+        <span class="tools">
+          <button class="mini copy" title="Copy">Copy</button>
+          <button class="mini del" title="Delete everywhere">Delete</button>
+        </span>
       </footer>
     </article>`;
 }
 
+let dealt = false;
+let renderLater = false;
 function renderBoard() {
-  $('board').innerHTML = state.items.map(cardHTML).join('');
+  // Redrawing now would throw away an edit or a drag in progress: do it when that ends.
+  if (editing || drag?.started) { renderLater = true; return; }
+  renderLater = false;
+  const q = query();
+  const shown = state.items.filter((i) => matches(i, q));
+  const board = $('board');
+  board.innerHTML = shown.map((item, n) => cardHTML(item, n, q)).join('');
+  board.querySelectorAll('.card').forEach((card) => { fitCard(card); masonry.observe(card); });
+  // Deal the cards onto the desk once, on the first load with something to show.
+  if (!dealt && shown.length) { dealt = true; board.classList.add('dealt'); setTimeout(() => board.classList.remove('dealt'), 1400); }
   $('empty').hidden = state.items.length > 0;
+  const results = $('results');
+  results.hidden = !q || !state.items.length;
+  results.innerHTML = shown.length
+    ? `${shown.length} of ${state.items.length} match <b>“${esc(search.value.trim())}”</b>`
+    : `Nothing matches <b>“${esc(search.value.trim())}”</b>. Press Esc to clear.`;
   loadImages();
 }
+
+// Masonry: each card spans enough 2px grid rows for its height plus the gap below it.
+// The observer re-fits a card when its height changes: an image arrives, a note is edited, the window resizes.
+function fitCard(card) {
+  const board = $('board');
+  const row = parseFloat(getComputedStyle(board).getPropertyValue('--row')) || 2;
+  const gap = parseFloat(getComputedStyle(board).getPropertyValue('--gap')) || 28;
+  card.style.gridRowEnd = `span ${Math.ceil((card.offsetHeight + gap) / row)}`;
+}
+// Re-fit just after the callback, not inside it, so the observer doesn't trip its own loop warning. (A timer, not
+// requestAnimationFrame: frames pause while the window is hidden, and the cards would overlap until it showed again.)
+const masonry = new ResizeObserver((entries) => setTimeout(() => entries.forEach((e) => e.target.isConnected && fitCard(e.target))));
+
+search.addEventListener('input', () => {
+  search.closest('.search').classList.toggle('filled', !!search.value);
+  renderBoard();
+});
+search.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); search.value = ''; search.dispatchEvent(new Event('input')); search.blur(); }
+});
+const isMac = tiny.system.isMacOS();
+$('searchKey').textContent = isMac ? '⌘K' : 'Ctrl K';
+document.addEventListener('keydown', (e) => {
+  if ((isMac ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search.focus(); search.select(); }
+});
+
+// ---------- theme: Auto → Light → Dark ----------
+const THEMES = ['auto', 'light', 'dark'];
+function renderThemeBtn() {
+  const pick = document.documentElement.dataset.themePick || 'auto';
+  $('themeBtn').title = `Theme: ${pick[0].toUpperCase()}${pick.slice(1)}${pick === 'auto' ? ' (follows your system)' : ''}. Click to change.`;
+}
+$('themeBtn').addEventListener('click', () => {
+  const pick = document.documentElement.dataset.themePick || 'auto';
+  localStorage.setItem('ferry-theme', THEMES[(THEMES.indexOf(pick) + 1) % THEMES.length]);
+  const root = document.documentElement;
+  root.classList.add('theme-fade');
+  window.ferryTheme();
+  renderThemeBtn();
+  setTimeout(() => root.classList.remove('theme-fade'), 400);
+});
+renderThemeBtn();
+
+// ---------- window chrome ----------
+// macOS: no title bar (tinyjs.json "frame": false), so the top bar leaves room for the traffic lights, except in
+// full screen. Their position is set here rather than in tinyjs.json: there, windowControlsPos blanks the page in dev.
+if (isMac) {
+  const bar = $('topbar');
+  tiny.win.getState().then((s) => {
+    if (s?.chrome?.frame !== false) return;
+    tiny.win.setChrome({ windowControlsPos: { x: 18, y: 19 } });
+    bar.classList.toggle('lights', !s.fullscreen);
+    tiny.win.onState((e) => { if (typeof e.fullscreen === 'boolean') bar.classList.toggle('lights', !e.fullscreen); });
+  }).catch(() => {});
+}
+// A double-click on the bar zooms the window; stop the browser selecting text underneath first.
+window.addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || e.detail < 2 || !(e.target instanceof Element)) return;
+  if (!e.target.closest('[data-tiny-drag]') || e.target.closest('button, a, input, textarea, label, [data-tiny-nodrag]')) return;
+  e.preventDefault();
+});
 
 async function loadImages() {
   for (const item of state.items) {
@@ -113,6 +217,7 @@ async function loadImages() {
       const img = new Image();
       img.src = src;
       img.alt = item.name || 'image';
+      img.draggable = false;
       slot.replaceWith(img);
     }
   }
@@ -231,20 +336,35 @@ $('board').addEventListener('click', async (e) => {
   }
 });
 
-$('board').addEventListener('dblclick', (e) => {
-  const body = e.target.closest('.body');
-  if (!body || body.isContentEditable) return;
-  const id = body.closest('.card').dataset.id;
-  body.contentEditable = 'true';
+// ---------- editing: click a note to edit it in place ----------
+let editing = null; // id of the note being edited
+
+function startEdit(body, x, y) {
+  const card = body.closest('.card');
+  const id = card.dataset.id;
+  const item = state.items.find((i) => i.id === id);
+  if (!item || editing) return;
+  editing = id;
+  card.classList.add('editing');
+  body.textContent = item.text; // plain text, without search highlights
+  try { body.contentEditable = 'plaintext-only'; } catch { body.contentEditable = 'true'; }
   body.focus();
-  document.getSelection().selectAllChildren(body);
+  // Caret where you clicked, nothing selected.
+  const sel = getSelection();
+  const at = document.caretRangeFromPoint?.(x, y);
+  sel.removeAllRanges();
+  if (at && body.contains(at.startContainer)) sel.addRange(at);
+  else { const r = document.createRange(); r.selectNodeContents(body); r.collapse(false); sel.addRange(r); }
+
   const finish = async (save) => {
     body.removeEventListener('blur', onBlur);
     body.removeEventListener('keydown', onKey);
     body.contentEditable = 'false';
-    const item = state.items.find((i) => i.id === id);
-    if (save && body.innerText.trim() && body.innerText !== item?.text) {
-      try { await call('editText', { id, text: body.innerText.replace(/\n$/, '') }); } catch (msg) { toast(String(msg)); renderBoard(); }
+    card.classList.remove('editing');
+    editing = null;
+    const value = body.innerText.replace(/\n$/, '');
+    if (save && value.trim() && value !== item.text) {
+      try { await call('editText', { id, text: value }); } catch (msg) { toast(String(msg)); renderBoard(); }
     } else {
       renderBoard();
     }
@@ -256,7 +376,109 @@ $('board').addEventListener('dblclick', (e) => {
   };
   body.addEventListener('blur', onBlur);
   body.addEventListener('keydown', onKey);
+}
+
+// ---------- dragging cards to reorder ----------
+// Pointer events, not HTML drag and drop: nothing leaves the window, so an image can't drop back in as a copy.
+// A press that doesn't move is a click (on a note's text, that starts an edit).
+let drag = null;
+const DRAG_START = 5; // px of movement before a press becomes a drag
+
+// Animate cards from where they were to where they are now (FLIP), using `translate` so each card's tilt stays.
+function glide(before) {
+  for (const el of $('board').querySelectorAll('.card')) {
+    const was = before.get(el);
+    if (!was || el === drag?.card) continue;
+    const now = el.getBoundingClientRect();
+    const dx = was.left - now.left, dy = was.top - now.top;
+    if (dx || dy) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }
+}
+const rects = () => new Map([...$('board').querySelectorAll('.card')].map((el) => [el, el.getBoundingClientRect()]));
+
+function beginDrag(e) {
+  const { card } = drag;
+  const r = card.getBoundingClientRect();
+  drag.started = true;
+  drag.dx = e.clientX - r.left;
+  drag.dy = e.clientY - r.top;
+  drag.above = card.previousElementSibling?.dataset.id ?? null;
+  const ghost = card.cloneNode(true);
+  ghost.classList.add('ghost');
+  ghost.classList.remove('arrived');
+  ghost.style.width = `${r.width}px`;
+  ghost.style.left = `${r.left}px`;
+  ghost.style.top = `${r.top}px`;
+  document.body.append(ghost);
+  drag.ghost = ghost;
+  card.classList.add('placeholder');
+  document.body.classList.add('dragging');
+  getSelection().removeAllRanges();
+}
+
+function moveDrag(e) {
+  const { card, ghost } = drag;
+  ghost.style.left = `${e.clientX - drag.dx}px`;
+  ghost.style.top = `${e.clientY - drag.dy}px`;
+  // Near the top or bottom edge, scroll the desk.
+  const edge = 70;
+  if (e.clientY < edge + 52) window.scrollBy(0, -12);
+  else if (e.clientY > innerHeight - edge) window.scrollBy(0, 12);
+  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.board .card');
+  if (!over || over === card) return;
+  const cards = [...$('board').children];
+  const before = rects();
+  if (cards.indexOf(card) < cards.indexOf(over)) over.after(card); else over.before(card);
+  glide(before);
+}
+
+async function endDrag(cancel) {
+  const { card, ghost, id, above: startAbove } = drag;
+  const r = card.getBoundingClientRect();
+  // Settle the ghost into the gap, then swap it for the real card.
+  // (Capped by a timer: animations never finish while the window is hidden.)
+  const settle = ghost.animate([{ left: ghost.style.left, top: ghost.style.top }, { left: `${r.left}px`, top: `${r.top}px` }],
+    { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+  await Promise.race([settle, new Promise((done) => setTimeout(done, 200))]);
+  ghost.remove();
+  card.classList.remove('placeholder');
+  document.body.classList.remove('dragging');
+  const above = card.previousElementSibling?.dataset.id ?? null;
+  const below = card.nextElementSibling?.dataset.id ?? null;
+  drag = null;
+  if (cancel || above === startAbove) { renderBoard(); return; } // cancelled or dropped where it started
+  // Match the new order locally, then save it; the backend picks a position between the neighbours.
+  const order = [...$('board').children].map((el) => el.dataset.id);
+  state.items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  try { await call('move', { id, above, below }); } catch (msg) { toast(String(msg)); }
+  if (renderLater) renderBoard();
+}
+
+$('board').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || drag || editing) return;
+  const card = e.target.closest('.card');
+  if (!card || e.target.closest('button')) return;
+  drag = { card, id: card.dataset.id, x0: e.clientX, y0: e.clientY, started: false, target: e.target };
+  e.preventDefault(); // no text selection while deciding between a click and a drag
 });
+window.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  if (!drag.started) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_START) return;
+    if (query()) { drag = null; toast('Clear the search to reorder.'); return; }
+    beginDrag(e);
+  }
+  moveDrag(e);
+});
+window.addEventListener('pointerup', (e) => {
+  if (!drag) return;
+  if (drag.started) { endDrag(false); return; }
+  const body = drag.target.closest?.('.body');
+  drag = null;
+  if (body) startEdit(body, e.clientX, e.clientY);
+});
+window.addEventListener('pointercancel', () => { if (drag?.started) endDrag(true); else drag = null; });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag?.started) { e.preventDefault(); endDrag(true); } });
 
 // ---------- settings ----------
 function renderKeyState() {

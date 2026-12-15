@@ -38,10 +38,14 @@ const blobs = {
   referenced: () => new Set(replica.list().map((i) => i.value?.blob).filter(isHash)),
 };
 
+// Board order, top first. An item's place is its `pos` once it has been dragged, else when it was made, so
+// new items land on top. A move rewrites only the moved item, and its new `pos` syncs like any other change.
+const place = (v) => v?.pos ?? v?.createdAt ?? 0;
+
 function items() {
   return replica.list()
     .map(({ id, value, site }) => ({ id, ...value, mine: site === replica.siteId }))
-    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+    .sort((a, b) => place(b) - place(a));
 }
 
 async function hasKey() {
@@ -120,6 +124,23 @@ export const api = {
     if (!(await blobs.has(hash))) await tjs.writeFile(`${blobDir}/${hash}`, bytes);
     const id = crypto.randomUUID();
     replica.put(id, { kind: 'image', blob: hash, mime, name: String(name ?? '').slice(0, 200), size: bytes.length, from: settings().machine, createdAt: Date.now() });
+    changed();
+    return { id };
+  },
+
+  // Put an item between two neighbours on the board: `above` and `below` are their ids (or null at an end).
+  move({ id, above, below }) {
+    const value = replica.get(id);
+    if (!value) throw new Error('That note is gone.');
+    const hi = above ? replica.get(above) : null;
+    const lo = below ? replica.get(below) : null;
+    let pos;
+    if (hi && lo) pos = (place(hi) + place(lo)) / 2;
+    else if (hi) pos = place(hi) - 1000;
+    else if (lo) pos = Math.max(place(lo) + 1, Date.now()); // top: stays below notes added later
+    else return { id };
+    if (pos === place(value)) return { id };
+    replica.put(id, { ...value, pos });
     changed();
     return { id };
   },

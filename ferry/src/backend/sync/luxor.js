@@ -100,6 +100,9 @@ export class Luxor {
     const c = await this.#call('CreateSession', {
       ownerType: 'SERVICE', ownerId: 'self', allowInbound: true, allowOutbound: true,
       cpuCores: 1, memoryMb: 1024, name,
+      // A sync takes seconds. If the app dies mid-sync, this stops the sandbox anyway, freeing the volume
+      // (it can attach to one sandbox at a time) instead of blocking every desktop for hours.
+      maxDuration: '600s',
       volumes: volumeId ? [{ volumeId, mountPath }] : [],
     });
     const id = c.session?.id;
